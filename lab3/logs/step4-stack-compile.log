@@ -1,0 +1,13 @@
+make -C "/mnt/user" build
+make[1]: Entering directory '/mnt/user'
+cargo build --release --bins
+make[1]: Leaving directory '/mnt/user'
+make -C "/mnt/os" build
+make[1]: Entering directory '/mnt/os'
+make -C ../user build
+make[2]: Entering directory '/mnt/user'
+cargo build --release --bins
+make[2]: Leaving directory '/mnt/user'
+cargo build --release
+rust-objcopy --binary-architecture=riscv64 target/riscv64gc-unknown-none-elf/release/os --strip-all -O binary target/riscv64gc-unknown-none-elf/release/os.bin
+make[1]: Leaving directory '/mnt/os'
