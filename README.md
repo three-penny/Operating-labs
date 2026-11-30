@@ -1,93 +1,53 @@
-# 操作系统实验
+# 操作系统课程实验代码
 
-余欣泽 · 24301048
+本仓库按课程实验分支保存源码：`lab1` 为独立可执行程序，`lab2` 为裸机执行环境，`lab3` 为批处理操作系统。实验三的源码位于当前分支，报告单独保存在本地 `交付文件` 目录。
 
-本仓库包含实验 0 的环境配置记录，以及实验 1 的 RISC-V 无标准库可执行程序和各阶段验证材料。
+## 实验三环境
 
-## 实验环境
+- Linux 容器：openEuler 24.03 LTS SP4（Docker 镜像 `myopeneuler:oslab`）
+- Rust：仓库固定的 `nightly-2026-05-08`
+- 目标：`riscv64gc-unknown-none-elf`
+- 模拟器：QEMU 11.0.0；内核由 OpenSBI v1.9 generic 固件启动
+- Windows Docker Desktop 下，仓库挂载到容器 `/mnt`
 
-- Windows 主机通过 Docker Desktop 运行 openEuler 24.03 LTS SP4。
-- 容器名称为 `gardeneros`；本地 `C:\Users\yxzdt\GardenerOS` 挂载到容器 `/mnt`。
-- Rust 固定为 `nightly-2026-05-08`，编译目标为 `riscv64gc-unknown-none-elf`。
-- QEMU 11.0.0 源码构建目标为 `riscv64-softmmu,riscv64-linux-user`。
-- 已保存环境镜像 `myopeneuler:oslab`。挂载的项目文件独立于该镜像，需要由本仓库提供。
+## 构建和运行
 
-## 运行最终程序
-
-在 Windows PowerShell 中运行：
-
-```powershell
-docker start gardeneros
-docker exec -it gardeneros bash
-```
-
-进入容器后运行：
-
-```bash
-source /root/.cargo/env
-cd /mnt/os
-cargo build
-qemu-riscv64 target/riscv64gc-unknown-none-elf/debug/os
-echo $?
-```
-
-预期输出 `Hello, world!`，退出码为 `0`。最终程序通过 Linux `write`（64）和 `exit`（93）系统调用完成输出与退出。
-
-## 验证全部阶段
-
-```powershell
-docker exec gardeneros bash /mnt/lab1/verify.sh all
-```
-
-脚本在 `lab1/target/` 下创建各阶段的临时 Cargo 项目，不改写 `os/src/main.rs`。运行日志保存在 `lab1/logs/`。
-
-| 阶段 | 实测结果 |
-| --- | --- |
-| 标准 Rust 程序 | 主机目标上 `cargo run` 输出 `Hello, world!` |
-| `no_std`、`no_main`，无 `_start` | 链接器警告找不到入口，ELF 入口为 0，text/data/bss 均为 0 |
-| `_start` 中死循环 | 无输出；脚本在 2 秒后终止，timeout 状态为 124 |
-| `_start` 直接返回 | 缺少合法返回目标，SIGSEGV，状态为 139 |
-| `exit(9)` | QEMU 退出码为 9 |
-| 最终输出程序 | `Hello, world!`；退出码为 0；跟踪可见 write 与 exit |
-| 格式化宏 | `value=42 hex=2a`，同时验证无参数换行 |
-
-`124` 是验证工具 `timeout` 的状态；`139` 是被信号终止的状态，均不表示成功返回。`exit(9)` 的状态是实验主动指定的返回值。
-
-## 实现与说明材料的差异
-
-1. `os/.cargo/config.toml` 使用当前 Cargo 推荐的文件名，内容仍指定课程要求的 RISC-V 目标。
-2. 项目保持 edition 2021；入口写为 `#[unsafe(no_mangle)]`，显式声明符号导出的安全约束。
-3. 修正示例打印宏中的模块路径和参数问题：当前项目没有 `console` 模块，`print` 接收 `fmt::Arguments`；宏统一通过 `format_args!` 转发。
-4. `a0` 同时为系统调用的第一个参数和返回值，内联汇编通过 `inlateout("a0")` 表达该约定；`a1/a2` 传入其余参数，`a7` 传入系统调用号。
-5. 课程给出的 USTC Git 索引路径返回 404，Cargo 改用清华 TUNA sparse 镜像：
-
-```toml
-[source.crates-io]
-replace-with = "tuna"
-
-[source.tuna]
-registry = "sparse+https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/"
-```
-
-## 独立性的边界
-
-最终程序不依赖 `std`、libc 或常规 Rust 程序入口，但仍使用 `core` 和 Linux 系统调用 ABI。`qemu-riscv64` 为它提供 Linux 用户态执行环境，因此它还不是可通过 `qemu-system-riscv64` 直接启动的操作系统内核。
-
-实验材料中的 Windows 路径与容器路径只对应本次环境；在其他电脑上应按实际位置重新挂载。
-
-## Make 构建与提交前清理
-
-在已配置好的 openEuler 容器中执行：
+在容器中执行：
 
 ```bash
 source /root/.cargo/env
 cd /mnt
+make env
 make build
 make run
+```
+
+OpenSBI 固件应位于仓库根目录 `bootloader/opensbi.bin`。本地验证使用 OpenSBI v1.9；固件文件不纳入 Git。
+
+## 自动验证
+
+```bash
 make verify
+```
+
+验证会构建四个用户应用并启动批处理内核，检查 ELF 入口 `0x80200000`、Hello World 输出、非法指令与非法存储异常处理、幂运算和斐波那契结果以及应用退出。成功时输出 `EXPERIMENT 3 CHECKS PASSED`。实测输出保存在 `lab3/logs/`。
+
+## 清理
+
+提交代码前执行：
+
+```bash
 make clean
 ```
 
-`make clean` 通过 Cargo 清理最终程序的 `os/target/`，并移除阶段验证产生的 `lab1/target/` 和根目录 `target/`。清理过程会检查目录边界，保留源码、Cargo.lock、日志、截图和 `.git/`；也支持进入 `os/` 后执行 `make clean`。清理后如需运行，应重新执行 `make build`。
+该命令清理 `user/target`、`os/target` 和生成的内核镜像/应用表，保留源代码、日志、截图和 Git 历史。清理后运行前重新执行 `make build`。
 
-提交的源码必须为清理后的版本，不能包含 target 目录、编译出的 ELF、对象文件或 core dump。Git 历史应同时保留；普通 GitHub Download ZIP 或 `git archive` 不包含 `.git/`，因此不能单独作为带 Git 记录的提交材料。
+## 依赖适配
+
+课程材料指定从 GitHub 获取 `riscv` crate，但本次 Docker 容器无法连接 GitHub。代码改用清华 TUNA 可访问的 crates.io 发布版 `riscv 0.11.1`，启用 `s-mode`；其 `sstatus` 封装没有可修改快照的方法，因此初始 U 态上下文通过 `csrr` 读取状态并清除 SPP 位。运行结果与课程目标一致。
+
+用户应用链接到 `0x80400000`，供内核加载后在 U 态运行。`qemu-riscv64` 独立运行会遇到固定地址映射限制；本实验的最终行为由 `qemu-system-riscv64` 加载 OpenSBI 和内核验证。
+
+## Git 记录和交付
+
+每个实验步骤对应带学号和姓名的提交说明。当前 `lab3` 为本地实验分支，提交历史保留完整作者、时间和说明。课程平台交付代码时，保留完整 `.git/` 和本地 reflog；报告文件不放入 GitHub 代码分支。
