@@ -1,0 +1,10 @@
+make -C "/mnt/user" clean
+make[1]: Entering directory '/mnt/user'
+cargo clean
+make[1]: Leaving directory '/mnt/user'
+make -C "/mnt/os" clean
+make[1]: Entering directory '/mnt/os'
+cargo clean
+rm -f target/riscv64gc-unknown-none-elf/release/os.bin
+make[1]: Leaving directory '/mnt/os'
+rm -f "/mnt/os/src/link_app.S"
