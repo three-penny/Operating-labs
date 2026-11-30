@@ -1,0 +1,5 @@
+cargo clean
+cargo build --release --bins
+File: target/riscv64gc-unknown-none-elf/release/00hello_world
+File: target/riscv64gc-unknown-none-elf/release/01store_fault
+File: target/riscv64gc-unknown-none-elf/release/02power
