@@ -53,7 +53,7 @@ make clean
 ```bash
 git status --short --branch
 git log --oneline lab3..lab4
-git reflog show lab4 --date=iso
+git reflog show refs/heads/lab4 --date=iso
 ```
 
 每一步提交说明包含学号、姓名和步骤编号。reflog 属于本地记录，不会随 GitHub 推送同步。当前目录为 Git worktree，`.git` 是指向主仓库的文件，须保留 `C:/Users/yxzdt/GardenerOS/.git`。报告和本次截图、日志保存在本地，不上传 GitHub。旧的 `lab1/`、`lab2/`、`lab3/` 目录为继承的历史资料。
