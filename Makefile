@@ -23,3 +23,4 @@ clean:
 	$(MAKE) -C "$(ROOT)/user" clean
 	$(MAKE) -C "$(ROOT)/os" clean
 	rm -f "$(ROOT)/os/src/link_app.S"
+	rm -rf "$(ROOT)/lab4/__pycache__"

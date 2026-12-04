@@ -4,3 +4,6 @@ bootloader/
 opensbi-*-rv-bin/
 /lab2/report/
 /lab3/report/
+/lab4/report/
+**/__pycache__/
+*.pyc
